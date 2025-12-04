@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monetdb
+  labels:
+    app: monetdb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: monetdb
+  template:
+    metadata:
+      labels:
+        app: monetdb
+    spec:
+      containers:
+        - name: monetdb
+          image: monetdb/monetdb:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50000
+          env:
+            # These must match the values used by your app (see app.database)
+            - name: MONETDB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: monetdb-secret
+                  key: password
+            - name: MONETDB_USER
+              value: "postgres"
+            - name: MONETDB_DATABASE
+              value: "monet_db"
+          volumeMounts:
+            - name: monetdb-data
+              mountPath: /var/monetdb5/dbfarm
+      volumes:
+        # For production use a PersistentVolumeClaim instead of emptyDir
+        - name: monetdb-data
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: monetdb
+  labels:
+    app: monetdb
+spec:
+  type: ClusterIP
+  selector:
+    app: monetdb
+  ports:
+    - name: monetdb
+      port: 50000
+      targetPort: 50000
+
+
